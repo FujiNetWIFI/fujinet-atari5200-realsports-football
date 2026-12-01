@@ -424,6 +424,41 @@ static int parse_url(struct lobby *l, const char *url)
     return 0;
 }
 
+static int lobby_rules(const struct lobby *l, int appkey)
+{
+    int bad = 0;
+    size_t n;
+
+    if (appkey < 1 || appkey > 255) {
+        relay_log("ERROR", "lobby: appkey %d is not 1-255", appkey);
+        bad = 1;
+    }
+    n = strlen(l->game);
+    if (n < 2 || n > 16) {
+        relay_log("ERROR", "lobby: game name \"%s\" is %zu characters; the Lobby takes 2-16", l->game, n);
+        bad = 1;
+    }
+    if (strlen(l->server) > 32) {
+        relay_log("ERROR", "lobby: server name \"%s\" is over 32 characters", l->server);
+        bad = 1;
+    }
+    if (strlen(l->region) > 2) {
+        relay_log("ERROR", "lobby: region \"%s\" is over 2 characters", l->region);
+        bad = 1;
+    }
+    if (strlen(l->serverurl) > 64) {
+        relay_log("ERROR", "lobby: serverurl %s is over 64 characters", l->serverurl);
+        bad = 1;
+    }
+    if (strlen(l->client_url) > 64) {
+        relay_log("ERROR", "lobby: client url %s is over 64 characters", l->client_url);
+        bad = 1;
+    }
+    if (bad)
+        relay_log("ERROR", "lobby: not registering; the relay runs without the Lobby");
+    return bad;
+}
+
 lobby_t *lobby_start(const char *base_url, const char *serverurl,
                      const char *client_url, int appkey, const char *region,
                      const char *game_name, const char *server_name,
@@ -441,6 +476,14 @@ lobby_t *lobby_start(const char *base_url, const char *serverurl,
         copy_ascii(l->game, sizeof l->game, game_name, "--game-name") ||
         copy_ascii(l->server, sizeof l->server, server_name, "--server-name") ||
         copy_ascii(l->region, sizeof l->region, region, "--lobby-region")) {
+        free(l);
+        return NULL;
+    }
+
+    /* The Lobby's own rules (fujinet-lobby server/model.go CheckInput): an
+     * entry that breaks one is refused with a bare HTTP 400, so say which
+     * rule here, at startup, instead. */
+    if (lobby_rules(l, appkey)) {
         free(l);
         return NULL;
     }

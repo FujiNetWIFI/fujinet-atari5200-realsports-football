@@ -6,6 +6,7 @@ Stands up a stdlib HTTP server in place of the Lobby, starts server/c/rsf-relay
 pointed at it (keepalive shortened), and asserts the wire contract the real
 Lobby and the 5200 Lobby client depend on:
 
+  0. that entry within the Lobby's limits (game 2-16 characters, URLs 64);
   1. a registration POST on startup carrying this game's production entry --
      appkey 42 (0x2A), serverurl TCP://fujinet.online:9800/, platform
      "atari5200" (the 5200 Lobby client's filter), the TNFS image URL,
@@ -30,12 +31,12 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 RELAY = REPO / "server" / "c" / "rsf-relay"
 EXPECT = {
-    "game": "RealSports Football", "appkey": 42,
+    "game": "RS Football", "appkey": 42,
     "server": "RealSports Football Netplay", "region": "us",
     "serverurl": "TCP://fujinet.online:9800/", "status": "online",
     "maxplayers": 2, "curplayers": 0,
     "clients": [{"platform": "atari5200",
-                 "url": "TNFS://apps.irata.online/ATARI-5200/FUJINET/RealSportsFootball.a52"}],
+                 "url": "TNFS://apps.irata.online/ATARI-5200/FUJINET/RSFootball.a52"}],
 }
 
 posts, bodies = [], []
@@ -81,6 +82,12 @@ def main():
     httpd = HTTPServer(("127.0.0.1", 0), MockLobby)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     base = "http://127.0.0.1:%d" % httpd.server_address[1]
+    # the Lobby's own limits (fujinet-lobby server/model.go CheckInput): a
+    # breach is a bare HTTP 400 in production
+    assert 2 <= len(EXPECT["game"]) <= 16, EXPECT["game"]
+    assert len(EXPECT["server"]) <= 32 and len(EXPECT["region"]) <= 2
+    assert len(EXPECT["serverurl"]) <= 64
+    assert all(len(c["url"]) <= 64 for c in EXPECT["clients"])
     proc = subprocess.Popen(
         [str(RELAY), "--port", str(free_port()), "--lobby-enabled",
          "--lobby-url", base, "--lobby-keepalive", "1.0"],

@@ -19,8 +19,8 @@ Two-player RealSports Football (Atari, 1982) head to head over the network. Each
 ## Playing
 
 1. Boot the game:
-   - from the FujiNet Lobby: pick **RealSports Football**, then the server, or
-   - from CONFIG: `TNFS://apps.irata.online/ATARI-5200/FUJINET/RealSportsFootball.a52`.
+   - from the FujiNet Lobby: pick **RS Football**, then the server, or
+   - from CONFIG: `TNFS://apps.irata.online/ATARI-5200/FUJINET/RSFootball.a52`.
 2. After the Atari title, the game connects and lists the players who are waiting.
    - **Fire** challenges the one under the cursor (the stick moves it).
    - **\*** plays a local game on this console instead.

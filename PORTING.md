@@ -71,6 +71,7 @@ What follows is only what was new here.
 - **The appkey file name is lower-case hex** (`0001012a.key`) on fujinet-pc, and Linux is case-sensitive. The rig wrote `0001012A.key`, so the Lobby handoff silently fell back to the baked endpoint, a dead port on purpose.
 - **ca65 `.if` on a build switch inside a `.proc` needs `::`**. Otherwise it is "Constant expression expected".
 - **Local mode must not wait for a peer.** With d = 0 the watermark is -1, so the gate stalled forever. It now skips the peer gate when there is no network.
+- **The Lobby's limits.** Production refused the first registration with a bare HTTP 400: the game name may be 2-16 characters and every URL at most 64 (fujinet-lobby `server/model.go`, `CheckInput`), and "RealSports Football" plus `.../FUJINET/RealSportsFootball.a52` broke both. The entry is now "RS Football" with `RSFootball.a52`. The relay checks those rules at startup and names the one broken; `tools/test_lobby_pub.py` asserts them, since a mock Lobby accepts anything.
 - **Fallback timing.** With no ESP32 behind the cart, every transaction errors. The session now reads the cart's link bit (`$B401` bit 0) after the first one and falls back in 2 seconds. `*` cancels any session transaction.
 
 ## 6. Numbers

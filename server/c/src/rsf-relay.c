@@ -1336,10 +1336,10 @@ int main(int argc, char **argv)
     const char *lobby_url    = "http://fujinet.online:8080";
     const char *lobby_srvurl = "TCP://fujinet.online:9800/";
     const char *lobby_cliurl =
-        "TNFS://apps.irata.online/ATARI-5200/FUJINET/RealSportsFootball.a52";
+        "TNFS://apps.irata.online/ATARI-5200/FUJINET/RSFootball.a52";
     const char *lobby_region = "us";
     const char *lobby_platform = "atari5200";
-    const char *game_name    = "RealSports Football";
+    const char *game_name    = "RS Football";   /* the Lobby takes 2-16 */
     const char *server_name  = "RealSports Football Netplay";
     int    lobby_appkey    = 42;
     int    lobby_enabled   = 0;
