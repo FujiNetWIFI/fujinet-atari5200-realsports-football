@@ -1336,7 +1336,7 @@ int main(int argc, char **argv)
     const char *lobby_url    = "http://fujinet.online:8080";
     const char *lobby_srvurl = "TCP://fujinet.online:9800/";
     const char *lobby_cliurl =
-        "TNFS://apps.irata.online/ATARI-5200/Games/RealSportsFootball.a52";
+        "TNFS://apps.irata.online/ATARI-5200/FUJINET/RealSportsFootball.a52";
     const char *lobby_region = "us";
     const char *lobby_platform = "atari5200";
     const char *game_name    = "RealSports Football";

@@ -4,13 +4,18 @@
 #   make verify-org      split + rejoin of the original is byte-identical
 #   make hook            local-only build + patch audit + mailbox rules
 #   make run-hook        the local-only build in a MAME window: must play as stock
-#   make run-lag         SOLO build, both seats 15 ticks late: proof of capture
+#   make run-lag         SOLO build, both seats 15 ticks late, in a window
+#   make lag             the interception proof: START answered 15 ticks late
 #   make det             determinism A/B: fuzz inputs; B adds stalls and per-tick
 #                        jitter; every tick's whole-state checksum must match
 #   make rig             2 x fujinet-pc + relay + 2 x MAME, fuzz inputs
 #   make m4              desync injection -> detect -> push -> recover
 #   make peerleft        the opponent walks out, both notice-screen branches
 #   make play            two playable consoles side by side on this machine
+#   make fullgame        a fuzzed short game (4x clock) to GAME OVER over the relay
+#   make lobby           the relay's FujiNet Lobby registration, against a mock
+#   make shots           README screenshots (docs/screenshots from build/rigshot)
+#   make ladder          every gate, in order
 #   make profile         M0: the stock game's RAM map (build/profile.txt)
 #   make relay           the C relay (server/c)
 
@@ -30,7 +35,7 @@ SRCS := src/main.s src/boot.s src/hooks.s src/defs.inc src/vars.inc src/rsf.cfg 
         tools/patches.py tools/build_rom.py tools/check_patch.py tools/checkrom.py
 
 .PHONY: all verify-org hook run-hook run-lag det rig m4 peerleft play \
-        profile relay clean FORCE fullgame shots lobby ladder
+        profile relay clean FORCE fullgame shots lobby ladder lag
 all: $(BUILD)/rsf_net.a52
 
 $(BUILD):
@@ -101,6 +106,12 @@ run-hook: $(BUILD)/rsf_hook.a52
 
 run-lag: $(BUILD)/rsf_lag.a52
 	emu/run.sh $<
+
+lag: $(BUILD)/rsf_hook.a52 $(BUILD)/rsf_lag.a52
+	test/run_lag.sh
+
+# every gate, in order
+ladder: verify-org hook lag det lobby rig m4 peerleft fullgame
 
 det: $(BUILD)/rsf_detA.a52 $(BUILD)/rsf_detB.a52 $(BUILD)/rsf_detN.a52
 	test/run_det.sh

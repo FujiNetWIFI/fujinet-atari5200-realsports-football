@@ -35,7 +35,7 @@ EXPECT = {
     "serverurl": "TCP://fujinet.online:9800/", "status": "online",
     "maxplayers": 2, "curplayers": 0,
     "clients": [{"platform": "atari5200",
-                 "url": "TNFS://apps.irata.online/ATARI-5200/Games/RealSportsFootball.a52"}],
+                 "url": "TNFS://apps.irata.online/ATARI-5200/FUJINET/RealSportsFootball.a52"}],
 }
 
 posts, bodies = [], []
