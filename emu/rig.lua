@@ -27,6 +27,7 @@ local NAMES = { "ACTIVE", "ROLE", "DROPPED", "WHY", "PSCR", "TLO", "THI", "SLIP"
 local REGIONS = { { 0x19, 1 }, { 0x1B, 1 }, { 0x1D, 0x20 }, { 0x4D, 0x92 },
   { 0xE8, 0x16 }, { 0x0220, 0x188 }, { 0x03A9, 4 }, { 0x03B6, 0x45 }, { 0x03FE, 0x157 } }
 local shot_ses = os.getenv("SHOT_SES") == "1"
+local msgs = {}
 local ses_last, ses_at = -1, 0
 local frame, started, poked = 0, nil, false
 local spmin = 0xFF
@@ -95,6 +96,14 @@ A.every_frame(function()
     A.wr(m4_addr, m4_val)
     print(string.format("POKE $%04X := $%02X at tick %d", m4_addr, m4_val,
       A.rd(STAT + 5) + 256 * A.rd(STAT + 6)))
+  end
+  if started and frame % 30 == 0 then
+    local m = A.text(0x48F, 40):gsub("^%s+", "")
+    if #m > 0 and not m:find("PICK") and not m:find("CHANGE") and not msgs[m] then
+      msgs[m] = true
+      print(string.format("MSG tick %d %s | %s", A.rd(STAT + 5) + 256 * A.rd(STAT + 6), m,
+        A.text(0x43F, 40)))
+    end
   end
   if every > 0 and frame % (every * 60) == 0 then stat("STAT") end
   if frame >= secs * 60 then

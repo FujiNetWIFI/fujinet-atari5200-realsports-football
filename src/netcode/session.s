@@ -42,8 +42,26 @@ SES_HOLD_FR     = 180           ; matched screen: ~3 s, pumping
         jmp     ses_local_msg
 @fn:    lda     #2
         sta     SES_STATE
+        lda     #1
+        sta     MB_ABORT
+        lda     #<STR_STAR
+        ldx     #>STR_STAR
+        ldy     #ROW_NOTE
+        jsr     ses_note
         jsr     SES_GETNAME
-        jsr     SES_GETSERVER
+        ; a FujiNet with no ESP32 behind it answers every transaction with
+        ; an error: the cart paints its link state with each reply
+        lda     FN_STATUS
+        and     #1
+        bne     :+
+        lda     #<STR_NOLINK
+        ldx     #>STR_NOLINK
+        jmp     ses_local_msg
+:       lda     SES_KEY
+        cmp     #KEY_STAR
+        bne     :+
+        jmp     ses_local
+:       jsr     SES_GETSERVER
         lda     #4
         sta     ZP_T1
         lda     #<STR_NAME
@@ -63,7 +81,11 @@ SES_HOLD_FR     = 180           ; matched screen: ~3 s, pumping
         jsr     NET_CLOSE
         jsr     NET_OPEN
         bne     @conn
-        ldy     #ROW_STAT
+        lda     SES_KEY
+        cmp     #KEY_STAR
+        bne     :+
+        jmp     ses_local
+:       ldy     #ROW_STAT
         jsr     UI_CLRROW
         lda     #4
         sta     ZP_T1
@@ -75,7 +97,11 @@ SES_HOLD_FR     = 180           ; matched screen: ~3 s, pumping
         jsr     UI_HEX2
         jsr     SES_PAUSE
         jmp     ses_local
-@conn:  lda     #3
+@conn:  lda     #0
+        sta     MB_ABORT        ; from here * is the lobby's own key
+        ldy     #ROW_NOTE
+        jsr     UI_CLRROW
+        lda     #3
         sta     SES_STATE
         lda     #0
         sta     RX_WR
@@ -184,7 +210,9 @@ SES_HOLD_FR     = 180           ; matched screen: ~3 s, pumping
         jmp     @lobby
 
         ; ---- matched ---------------------------------------------------
-@go:    lda     #4
+@go:    lda     #0
+        sta     MB_ABORT
+        lda     #4
         sta     SES_STATE
         jsr     UI_CLS
         jsr     ses_title
@@ -258,6 +286,7 @@ SES_HOLD_FR     = 180           ; matched screen: ~3 s, pumping
 .endproc
 .proc ses_local
         lda     #0
+        sta     MB_ABORT
         sta     NET_MODE
         sta     NET_ACTIVE
         lda     #6
@@ -365,7 +394,7 @@ SES_HOLD_FR     = 180           ; matched screen: ~3 s, pumping
 ; 2-8 chars of A-Z0-9; else GUESTnn.
 .proc SES_GETNAME
         lda     #2
-        sta     ZP_T3
+        sta     SES_TRY         ; not a ZP_T*: the mailbox calls use them
 @try:   lda     #0
         jsr     AK_OPEN
         beq     @retry
@@ -406,7 +435,7 @@ SES_HOLD_FR     = 180           ; matched screen: ~3 s, pumping
 @bad:   jsr     AK_CLOSE
         jmp     @guest
 @retry: jsr     AK_CLOSE
-        dec     ZP_T3
+        dec     SES_TRY
         bne     @try
 @guest: ldx     #0
 :       lda     STR_GUEST,x
@@ -512,16 +541,19 @@ SES_HOLD_FR     = 180           ; matched screen: ~3 s, pumping
         bcc     @rd
 @cap:   lda     #64
 @rd:    sta     NREQ
-        ; room in the ring? 128 - (wr - rd) - 1 must hold it
+        ; no more than the ring has room for: 127 - (wr - rd). Never skip a
+        ; read for want of room -- a frame bigger than what is buffered
+        ; would then never complete.
         lda     RX_WR
         sec
         sbc     RX_RD
         and     #$7F
-        clc
-        adc     NREQ
-        cmp     #$7F
-        bcs     @parse          ; drain what we have first
-        jsr     NET_READ
+        eor     #$7F            ; 127 - buffered
+        beq     @parse
+        cmp     NREQ
+        bcs     :+
+        sta     NREQ
+:       jsr     NET_READ
         ldx     NGOT
         beq     @parse
         ldy     #0
@@ -805,6 +837,8 @@ FLEN_MAX:
 STR_TCP:        .byte "TCP://"
 STR_TITLE:      .byte "REALSPORTS FOOTBALL  -  FUJINET", 0
 STR_NOFN:       .byte "NO FUJINET - LOCAL GAME", 0
+STR_NOLINK:     .byte "FUJINET NOT READY - LOCAL GAME", 0
+STR_STAR:       .byte "*: LOCAL GAME", 0
 STR_NOSRV:      .byte "NO SERVER - LOCAL GAME ", 0
 STR_CONN:       .byte "CONNECTING...", 0
 STR_SRVOK:      .byte "CONNECTED", 0

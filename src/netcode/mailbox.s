@@ -103,14 +103,19 @@
         bne     @w
 @frame: lda     B_RTCLOKL
         sta     MB_T0
-        lda     MB_TMO_LO
+        lda     MB_ABORT        ; the session: * gives up on the network
+        beq     :+
+        lda     SES_KEY
+        cmp     #KEY_STAR
+        beq     @tmo
+:       lda     MB_TMO_LO
         bne     :+
         dec     MB_TMO_HI
 :       dec     MB_TMO_LO
         lda     MB_TMO_LO
         ora     MB_TMO_HI
         bne     @w
-        ; timed out. The cart may still finish the request after we walk
+@tmo:   ; timed out. The cart may still finish the request after we walk
         ; away -- a READ we gave up on can swallow bytes -- so count it.
         lda     #0
         sta     MB_ERR

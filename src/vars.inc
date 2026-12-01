@@ -86,6 +86,7 @@ MB_TMO_LO:      .res 1
 MB_TMO_HI:      .res 1
 MB_SEQ:         .res 1
 MB_T0:          .res 1
+MB_ABORT:       .res 1          ; session: SES_KEY * cancels a transaction
 NAVAIL_LO:      .res 1
 NAVAIL_HI:      .res 1
 NGOT:           .res 1
@@ -136,6 +137,7 @@ MENU_PREV:      .res 1
 SES_TMR:        .res 2
 SES_KEY:        .res 1          ; last keypad code (session), $FF none
 SES_KEYHOLD:    .res 1
+SES_TRY:        .res 1
 SRV_BUF_LEN = 80
 SRV_BUF:        .res SRV_BUF_LEN ; the devicespec NET_OPEN uses
 SRV_LOBBY:      .res 1          ; 1 = it came from the Lobby's appkey

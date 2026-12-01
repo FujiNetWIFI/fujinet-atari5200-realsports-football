@@ -56,6 +56,7 @@ BIOS_FONT       = $F8           ; CHBASE page of the BIOS font
 ; page-aligned base, never twice in a row at one address.
 FN_RPLY         = $B000         ; 1K reply window
 FN_ACKS         = $B400         ; echoes SEQ when the reply is ready
+FN_STATUS       = $B401         ; bit 0: the ESP32 link is up
 FN_ERR          = $B402
 FN_RCMD         = $B403         ; $06 ACK / $15 NAK
 FN_RXLO         = $B404
@@ -87,7 +88,8 @@ CMD_READ_APPKEY = $DD
 ; Mailbox wait budgets, in frames. The cart gives up on most commands after
 ; 5 s and on network OPEN/CLOSE after 90 s, and always echoes ACKSEQ.
 MB_TMO_FAST     = 6*60
-MB_TMO_OPEN     = 95*60
+MB_TMO_OPEN     = 40*60         ; a connect that has not happened by now
+                                ;   will not; the session falls back
 
 ; ---------------------------------------------------------------- wire
 ; Frame type ids -- must match server/c (protocol v1, the INTV/NES family).

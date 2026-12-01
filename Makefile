@@ -30,7 +30,7 @@ SRCS := src/main.s src/boot.s src/hooks.s src/defs.inc src/vars.inc src/rsf.cfg 
         tools/patches.py tools/build_rom.py tools/check_patch.py tools/checkrom.py
 
 .PHONY: all verify-org hook run-hook run-lag det rig m4 peerleft play \
-        profile relay clean FORCE
+        profile relay clean FORCE fullgame shots lobby ladder
 all: $(BUILD)/rsf_net.a52
 
 $(BUILD):
@@ -80,6 +80,11 @@ $(eval $(call variant,rsf_lag,,$(EP),-D BUILD_KIND=2 -D SOLO_DELAY=15))
 $(eval $(call variant,rsf_detA,,$(EP),-D BUILD_KIND=2 -D FUZZ=1 -D TRACE=1))
 $(eval $(call variant,rsf_detB,,$(EP),-D BUILD_KIND=2 -D FUZZ=1 -D TRACE=1 -D STALL_N=9 -D JITTER=1))
 $(eval $(call variant,rsf_detN,,$(EP),-D BUILD_KIND=2 -D FUZZ=1 -D TRACE=1 -D STALL_N=9 -D JITTER=1 -D NEG=1,65B9))
+$(eval $(call variant,rsf_full,,$(EP),-D BUILD_KIND=2 -D FUZZ=1 -D TRACE=1 -D QUICKCLOCK=4))
+$(eval $(call variant,rsf_full1,,$(DEP),-D BUILD_KIND=1 -D FUZZ=1 -D HUD=1 -D QUICKCLOCK=4 -D GUEST_SEED=17))
+$(eval $(call variant,rsf_full2,,$(REP),-D BUILD_KIND=1 -D FUZZ=1 -D HUD=1 -D QUICKCLOCK=4 -D AUTO_JOIN=1 -D GUEST_SEED=34))
+$(eval $(call variant,rsf_shot1,,$(DEP),-D BUILD_KIND=1 -D FUZZ=1 -D GUEST_SEED=17))
+$(eval $(call variant,rsf_shot2,,$(REP),-D BUILD_KIND=1 -D FUZZ=1 -D AUTO_JOIN=1 -D GUEST_SEED=34))
 $(eval $(call variant,rsf_rig1,,$(DEP),-D BUILD_KIND=1 -D FUZZ=1 -D HUD=1 -D GUEST_SEED=17))
 $(eval $(call variant,rsf_rig2,,$(REP),-D BUILD_KIND=1 -D FUZZ=1 -D HUD=1 -D AUTO_JOIN=1 -D GUEST_SEED=34))
 $(eval $(call variant,rsf_play,,$(REP),-D BUILD_KIND=1 -D HUD=1))
@@ -113,6 +118,20 @@ m4: $(BUILD)/rsf_rig1.a52 $(BUILD)/rsf_rig2.a52 relay
 peerleft: $(BUILD)/rsf_rig1.a52 $(BUILD)/rsf_rig2.a52 relay
 	RIG_PORT=$(RIG_PORT) GAME_APPKEY=$(GAME_APPKEY) RIG_MODE=peerleft LEAVE_MODE=clean test/run_rig.sh
 	RIG_PORT=$(RIG_PORT) GAME_APPKEY=$(GAME_APPKEY) RIG_MODE=peerleft LEAVE_MODE=timeout test/run_rig.sh
+
+fullgame: $(BUILD)/rsf_full1.a52 $(BUILD)/rsf_full2.a52 relay
+	RIG=$(BUILD)/rigfull IMG1=$(BUILD)/rsf_full1.a52 IMG2=$(BUILD)/rsf_full2.a52 RIG_SECS=840 \
+	    RIG_PORT=$(RIG_PORT) GAME_APPKEY=$(GAME_APPKEY) test/run_rig.sh
+	grep -q "GAME OVER" $(BUILD)/rigfull/c1.out && grep -q "GAME OVER" $(BUILD)/rigfull/c2.out \
+	    && echo "fullgame: PASS -- both consoles reached GAME OVER in lockstep"
+
+shots: $(BUILD)/rsf_shot1.a52 $(BUILD)/rsf_shot2.a52 relay
+	RIG=$(BUILD)/rigshot IMG1=$(BUILD)/rsf_shot1.a52 IMG2=$(BUILD)/rsf_shot2.a52 RIG_MODE=peerleft \
+	    LEAVE_MODE=clean RIG_SECS=240 LEAVE_SECS=170 SHOT_SES=1 SHOT_TICKS=600,1500,2200 \
+	    RIG_PORT=$(RIG_PORT) GAME_APPKEY=$(GAME_APPKEY) test/run_rig.sh
+
+lobby: relay
+	$(PY) tools/test_lobby_pub.py
 
 play: $(BUILD)/rsf_play.a52 relay
 	RIG_PORT=$(RIG_PORT) GAME_APPKEY=$(GAME_APPKEY) tools/play_local.sh
